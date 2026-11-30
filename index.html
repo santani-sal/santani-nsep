@@ -10,7 +10,7 @@
       darkMode: 'class'
     };
   </script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -154,7 +154,7 @@
         </div>
 
         <button id="btnToggleIncentive" onclick="toggleIncentiveVisibility()" class="btn-motion inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/70 dark:hover:bg-amber-900/80 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs font-extrabold shrink-0">
-          <span>🙈 Mode Sales (Rp Tertutup)</span>
+          <span>Tampilkan nominal</span>
         </button>
 
         <button id="btnThemeToggle" onclick="cycleThemeMode()" class="hidden md:inline-flex btn-motion items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-stone-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs font-extrabold shrink-0">
@@ -174,7 +174,7 @@
       <details class="workspace-settings">
         <summary>Pengaturan</summary>
         <div class="settings-panel">
-          <button onclick="this.closest('details').open=false; openAiKeyModal()">Asisten AI</button>
+          <label class="flex gap-2 items-start p-3"><input id="rememberReport" type="checkbox" onchange="changeRetention(this)"> Simpan laporan di perangkat ini</label>
           <button onclick="this.closest('details').open=false; if (confirm('Hapus data penjualan tersimpan di perangkat ini?')) clearSavedData()">Hapus data tersimpan</button>
         </div>
       </details>
@@ -182,6 +182,8 @@
     <button id="btnExportExcel" class="hidden secondary-action mb-3" onclick="exportToExcel()">Unduh rekap Excel</button>
 
     <!-- Main Content Area -->
+    <p id="storageNotice" class="mb-3 text-sm text-slate-600 dark:text-slate-300"></p>
+    <div id="importSummary" role="status" class="hidden mb-4 rounded-xl border border-stone-300 p-3 whitespace-pre-line break-words text-sm"></div>
     <main class="flex-1 w-full min-w-0">
 
       <!-- ===================================================================
@@ -192,7 +194,7 @@
           <div class="import-row">
             <div>
               <h2 class="import-title">Impor penjualan dari Accurate</h2>
-              <p class="mt-2 text-slate-600 dark:text-slate-300">Pilih laporan penjualan dalam format XLS, XLSX, atau CSV.</p>
+              <p class="mt-2 text-slate-600 dark:text-slate-300">Pilih laporan XLS, XLSX, atau CSV (maks. 10 MB per file). File diproses di perangkat ini.</p>
             </div>
             <div class="import-actions">
               <button class="primary-action" id="importButton" onclick="document.getElementById('fileInput').click()">Pilih file</button>
@@ -281,7 +283,7 @@
           <div class="min-w-[185px] lg:min-w-0 bg-gradient-to-br from-slate-900 to-slate-800 dark:from-slate-800 dark:to-slate-900 text-white rounded-2xl p-3.5 sm:p-4 border border-slate-700 shadow-sm shrink-0">
             <div class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wide text-amber-400">💰 Estimasi Program</div>
             <div id="kpiTotalIncentive" class="text-lg sm:text-2xl font-black text-white mt-1 truncate">••••••••</div>
-            <div id="kpiIncentiveSub" class="text-[11px] text-slate-300 mt-0.5">Mode Sales (Rp tertutup)</div>
+            <div id="kpiIncentiveSub" class="text-[11px] text-slate-300 mt-0.5">Nominal disembunyikan</div>
           </div>
         </div>
 
@@ -396,29 +398,8 @@
     </div>
   </div>
 
-  <!-- Gemini AI Key Modal -->
-  <div id="aiKeyModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-stone-200 dark:border-slate-700 animate-panel-enter">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-base sm:text-lg font-black text-slate-900 dark:text-white">✨ Pengaturan Asisten AI</h3>
-        <button onclick="closeAiKeyModal()" class="w-8 h-8 rounded-full bg-stone-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-lg flex items-center justify-center">&times;</button>
-      </div>
-      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-4 leading-relaxed">
-        Membantu membaca format file Excel dari komputer berbeda secara otomatis dan menyusun saran penawaran produk untuk tiap kios.
-      </p>
-      <input id="geminiApiKeyInput" type="password" placeholder="Masukkan Gemini API Key (AIzaSy...)" class="w-full px-3.5 py-3 rounded-2xl border-2 border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-mono focus:outline-none focus:border-indigo-500" />
-      <div class="mt-5 flex items-center justify-between gap-2">
-        <button onclick="clearAiKey()" class="btn-motion px-3.5 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-xs font-bold text-rose-700 dark:text-rose-300">Hapus Key</button>
-        <div class="flex gap-2">
-          <button onclick="closeAiKeyModal()" class="btn-motion px-4 py-2.5 rounded-xl bg-stone-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300">Tutup</button>
-          <button onclick="saveAiKey()" class="btn-motion px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-extrabold text-white shadow">Simpan Key</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Toast Notification -->
-  <div id="toastNotification" class="hidden fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50 px-4 py-3 rounded-2xl text-slate-950 font-extrabold text-xs sm:text-sm shadow-2xl transition-all"></div>
+  <div id="toastNotification" role="status" class="hidden fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50 px-4 py-3 rounded-2xl text-slate-950 font-extrabold text-xs sm:text-sm shadow-2xl transition-all"></div>
 
   <!-- Product Transaction History Modal (Dipisah 2026 & 2025) -->
   <div id="productHistoryModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
@@ -492,7 +473,7 @@
     const AI_KEY_STORAGE = 'santani_nsep_gemini_key';
     const THEME_STORAGE_KEY = 'santani_nsep_theme_mode';
     const MONTH_NAMES = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nop', 'Des'];
-    const apiKey = "";
+    let importing = false;
 
     let state = {
       defaultTier: 'R1',
@@ -510,6 +491,7 @@
       stores: [],
       unmappedItems: [],
       loadedFiles: [],
+      importSummary: '',
       lastUpdated: '',
       routingStats: { accepted: 0, duplicates: 0, rejected: 0, directCount: 0, viaR1Count: 0 }
     };
@@ -563,13 +545,13 @@
       const kpiSub = document.getElementById('kpiIncentiveSub');
       if (!btn) return;
       if (state.showIncentive) {
-        btn.innerHTML = '<span>👁️ Mode Internal (Rp Tampil)</span>';
+        btn.innerHTML = '<span>Sembunyikan nominal</span>';
         btn.className = 'btn-motion inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:hover:bg-emerald-900/80 border border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200 text-xs font-extrabold shrink-0';
         if (kpiSub) kpiSub.textContent = 'Baseline + Growth + Blind + League';
       } else {
-        btn.innerHTML = '<span>🙈 Mode Sales (Rp Tertutup)</span>';
+        btn.innerHTML = '<span>Tampilkan nominal</span>';
         btn.className = 'btn-motion inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/70 dark:hover:bg-amber-900/80 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs font-extrabold shrink-0';
-        if (kpiSub) kpiSub.textContent = 'Mode Sales (Rp tertutup)';
+        if (kpiSub) kpiSub.textContent = 'Nominal disembunyikan';
       }
     }
 
@@ -582,112 +564,12 @@
         renderStoreList();
         if (state.selectedStore) renderStoreDetail(state.selectedStore);
       }
-      showToast(state.showIncentive ? 'Mode Internal aktif: Nominal Rupiah ditampilkan.' : 'Mode Sales aktif: Nominal Rupiah disembunyikan.', 'bg-amber-400');
+      showToast(state.showIncentive ? 'Nominal ditampilkan.' : 'Nominal disembunyikan.', 'bg-amber-400');
     }
 
     // =========================================================================
-    // 3. AI ENGINE (GEMINI 3 FLASH)
+    // Impor dan evaluasi berjalan di browser.
     // =========================================================================
-    function getEffectiveGeminiKey() {
-      const customKey = localStorage.getItem(AI_KEY_STORAGE) || '';
-      return customKey.trim() || apiKey;
-    }
-
-    function openAiKeyModal() {
-      document.getElementById('geminiApiKeyInput').value = localStorage.getItem(AI_KEY_STORAGE) || '';
-      document.getElementById('aiKeyModal').classList.remove('hidden');
-    }
-
-    function closeAiKeyModal() {
-      document.getElementById('aiKeyModal').classList.add('hidden');
-    }
-
-    function saveAiKey() {
-      const val = (document.getElementById('geminiApiKeyInput').value || '').trim();
-      if (val) {
-        localStorage.setItem(AI_KEY_STORAGE, val);
-        showToast('Gemini API Key tersimpan aman di browser lokal!', 'bg-indigo-400');
-      }
-      closeAiKeyModal();
-    }
-
-    function clearAiKey() {
-      localStorage.removeItem(AI_KEY_STORAGE);
-      document.getElementById('geminiApiKeyInput').value = '';
-      showToast('Gemini API Key dihapus dari browser.', 'bg-slate-400');
-      closeAiKeyModal();
-    }
-
-    async function callGeminiAPI(promptText, isJson = false) {
-      const key = getEffectiveGeminiKey();
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(key)}`;
-      const body = { contents: [{ parts: [{ text: promptText }] }] };
-      if (isJson) body.generationConfig = { responseMimeType: 'application/json' };
-      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
-      return json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    }
-
-    async function parseWithAiFallback(rows) {
-      try {
-        showToast('Format file unik terdeteksi — membaca struktur dengan AI...', 'bg-indigo-400');
-        const sample = rows.slice(0, 60).map(r => r.join(' | ')).join('\n');
-        const prompt = `Ekstrak baris transaksi penjualan pupuk dari potongan tabel berikut menjadi JSON array dengan key: store (string uppercase), year (number), month (1-12), rawItem (string), volKgLtr (number dalam Kg atau Liter), sales (string uppercase). Data:\n${sample}`;
-        const rawJson = await callGeminiAPI(prompt, true);
-        const items = JSON.parse(rawJson);
-        if (!Array.isArray(items)) return [];
-        return items.map((it, idx) => {
-          const mapped = mapAccurateItemToNSEP(it.rawItem, 'KG', Number(it.volKgLtr) || 0);
-          return {
-            rowIdx: idx,
-            invoiceLine: String(idx),
-            sourceFile: 'AI-Import',
-            store: String(it.store || 'UNKNOWN').toUpperCase(),
-            noFaktur: '',
-            year: Number(it.year) || 2026,
-            month: Number(it.month) || 7,
-            brandId: mapped.brandId,
-            rawItem: String(it.rawItem || ''),
-            volKgLtr: mapped.volKgLtr,
-            amountRp: 0,
-            sales: String(it.sales || 'Tanpa Nama Sales').toUpperCase(),
-            channel: 'DIRECT_R2',
-            r2Beneficiary: ''
-          };
-        });
-      } catch (err) {
-        console.warn('AI fallback parse error:', err);
-        return [];
-      }
-    }
-
-    async function analyzeStoreWithAI(storeName) {
-      const store = state.stores.find(s => s.name === storeName);
-      if (!store) return;
-      const box = document.getElementById('aiStoreAdviceBox');
-      const content = document.getElementById('aiStoreAdviceContent');
-      box.classList.remove('hidden');
-      content.textContent = 'Sedang menganalisis histori order & menyusun rekomendasi penawaran produk...';
-      try {
-        const ev = getEvaluatedStore(store);
-        const purchasedSummary = ev.productRows
-          .filter(r => r.vol26 > 0 || r.vol25 > 0)
-          .map(r => `${r.name} (2025: ${r.vol25} ${r.unit} [${r.dates25Label || '-'}], 2026: ${r.vol26} ${r.unit} [${r.dates26Label || '-'}], status: ${r.strataLabel})`)
-          .join('; ');
-        const prompt = `Kamu adalah Senior Sales Strategist PT Santani Agro Lestari untuk program NSEP 2026. Analisis data toko berikut dan berikan 3 poin rekomendasi konkret berbahasa Indonesia yang singkat, tegas, dan praktis untuk tim Sales (JANGAN sebutkan nominal rupiah insentif karena rahasia):
-Toko: ${store.name} (${ev.tier})
-Portofolio Saat Ini: PB ${ev.pbCount}/2, SP ${ev.spCount}/3, CP ${ev.cpCount}/${ev.tier === 'R1' ? 3 : 6}, Total ${ev.totalBrands}/${ev.minTotalBrands}.
-Kurang PB: ${ev.missingPBNames.join(', ') || 'Lengkap'}.
-Produk Nanggung Target: ${ev.nearMisses.slice(0, 4).map(n => `${n.name} kurang ${n.gap} ${n.unit} (ambil: ${n.datesLabel})`).join(', ') || 'Tidak ada'}.
-Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}.`;
-        const reply = await callGeminiAPI(prompt, false);
-        content.innerHTML = escapeHtml(reply || 'Tidak ada respons dari AI.').replace(/\n/g, '<br>');
-      } catch (err) {
-        content.textContent = 'Gagal memanggil AI. Pastikan Gemini API Key sudah diisi di menu Pengaturan Asisten AI.';
-      }
-    }
-
     // =========================================================================
     // 4. SPREADSHEET PARSER, NORMALISASI MEREK & ROUTING R-2
     // =========================================================================
@@ -702,11 +584,11 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
       return `${inv}|${line}|${prod}`;
     }
 
-    function routeAndDeduplicateTransactions(transactions) {
+    function routeAndDeduplicateTransactions(transactions, seen = new Set()) {
       const accepted = [];
       const rejected = [];
       const duplicates = [];
-      const seen = new Set();
+
 
       for (const tx of transactions) {
         const customer = normalizeKeyPart(tx.store);
@@ -1135,11 +1017,10 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
       if (ext === 'csv' || ext === 'txt') {
         const text = await file.text();
         const rows = parseDelimitedText(text);
-        let txs = parseAccurateRows(rows, file.name);
-        if (txs.length === 0 && rows.length > 2) txs = await parseWithAiFallback(rows);
-        return txs;
+        return parseAccurateRows(rows, file.name);
       }
 
+      if (typeof XLSX === 'undefined') throw new Error('Pembaca Excel belum tersedia. Muat ulang atau gunakan CSV.');
       const buf = await file.arrayBuffer();
       let allTxs = [];
       try {
@@ -1151,10 +1032,7 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
           const txs = parseAccurateRows(rows, file.name);
           if (txs.length > 0) allTxs = allTxs.concat(txs);
         }
-        if (allTxs.length === 0 && wb.SheetNames.length > 0) {
-          const firstRows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' });
-          if (firstRows && firstRows.length > 2) allTxs = await parseWithAiFallback(firstRows);
-        }
+
       } catch (xlsErr) {
         const text = new TextDecoder('utf-8').decode(buf);
         if (text.includes('<table') || text.includes('<tr')) {
@@ -1173,48 +1051,55 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
     async function handleFileUpload(event, isMergeMode = false) {
       const files = Array.from(event.target.files || []);
       event.target.value = '';
-      if (files.length === 0) return;
-
-      showToast('Membaca & memproses data penjualan...', 'bg-amber-400');
-      let newlyParsed = [];
-      const newFileNames = [];
-
-      for (const f of files) {
-        const txs = await readSingleSpreadsheetFile(f);
-        if (txs.length > 0) {
-          newlyParsed = newlyParsed.concat(txs);
-          newFileNames.push(f.name);
+      if (!files.length || importing) return;
+      if (!isMergeMode && state.rawTransactions.length &&
+          !confirm('Ganti laporan aktif (' + state.loadedFiles.join(', ') + ') dengan ' + files.map(f => f.name).join(', ') + '? Pilih Batal untuk memakai Gabung file.')) return;
+      importing = true;
+      const buttons = ['importButton', 'btnMergeInputCard'].map(id => document.getElementById(id));
+      buttons.forEach(button => button.disabled = true);
+      try {
+        const seen = new Set(isMergeMode ? state.rawTransactions.map(tx => tx.transactionKey || createTransactionKey(tx)) : []);
+        const added = [];
+        const names = [];
+        const messages = [];
+        let duplicates = 0, rejected = 0;
+        for (const file of files) {
+          try {
+            if (!/\.(csv|xlsx?)$/i.test(file.name)) throw new Error('Gunakan XLS, XLSX, atau CSV.');
+            if (file.size > 10 * 1024 * 1024) throw new Error('Melebihi batas 10 MB per file.');
+            const parsed = await readSingleSpreadsheetFile(file);
+            if (!parsed.length) throw new Error('Format atau transaksi tidak terbaca.');
+            const result = routeAndDeduplicateTransactions(parsed, seen);
+            duplicates += result.duplicates.length;
+            rejected += result.rejected.length;
+            messages.push(file.name + ' — ' + result.accepted.length + ' diterima, ' + result.duplicates.length + ' duplikat, ' + result.rejected.length + ' ditolak.');
+            if (result.accepted.length) {
+              names.push(file.name);
+              for (const tx of result.accepted) added.push(tx);
+            }
+          } catch (error) {
+            messages.push(file.name + ' — gagal. ' + error.message);
+          }
         }
+        state.importSummary = 'Hasil impor terakhir\n' + messages.join('\n');
+        if (added.length) {
+          state.rawTransactions = isMergeMode ? state.rawTransactions.concat(added) : added;
+          state.loadedFiles = [...new Set(isMergeMode ? state.loadedFiles.concat(names) : names)];
+          const viaR1Count = state.rawTransactions.filter(tx => tx.channel === 'VIA_R1').length;
+          state.routingStats = {accepted: state.rawTransactions.length, duplicates, rejected, viaR1Count, directCount: state.rawTransactions.length - viaR1Count};
+          state.lastUpdated = new Date().toLocaleString('id-ID');
+          state.selectedStore = null;
+          rebuildAggregatedData();
+          switchWorkspaceTab('RESULTS');
+        } else {
+          state.importSummary += '\nData aktif tetap sama.';
+        }
+        saveStateToStorage();
+        syncUIControls();
+      } finally {
+        importing = false;
+        buttons.forEach(button => button.disabled = false);
       }
-
-      if (newlyParsed.length === 0) {
-        showToast('Tidak ditemukan baris transaksi valid pada file tersebut.', 'bg-rose-400');
-        return;
-      }
-
-      const combinedRaw = (isMergeMode && state.rawTransactions.length > 0)
-        ? state.rawTransactions.concat(newlyParsed)
-        : newlyParsed;
-
-      const routed = routeAndDeduplicateTransactions(combinedRaw);
-      state.rawTransactions = routed.accepted;
-      state.routingStats = routed.summary;
-
-      if (isMergeMode) {
-        newFileNames.forEach(fn => { if (!state.loadedFiles.includes(fn)) state.loadedFiles.push(fn); });
-      } else {
-        state.loadedFiles = newFileNames;
-      }
-
-      const now = new Date();
-      state.lastUpdated = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' +
-                          now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-
-      rebuildAggregatedData();
-      saveStateToStorage();
-      switchWorkspaceTab('RESULTS');
-      const dupInfo = routed.summary.duplicates > 0 ? ` (${routed.summary.duplicates} duplikat faktur dilewati)` : '';
-      showToast(`Berhasil memuat ${state.stores.length} toko dari ${routed.summary.accepted} transaksi${dupInfo}!`, 'bg-emerald-400');
     }
 
     // =========================================================================
@@ -1299,7 +1184,8 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
     }
 
     function getStoreTier(storeName) {
-      return state.storeTiers[storeName] || state.defaultTier;
+      const tier = state.storeTiers[storeName];
+      return ['R1', 'R2', 'NON'].includes(tier) ? tier : state.defaultTier;
     }
 
     function getEvaluatedStore(store) {
@@ -1509,6 +1395,9 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
     // 6. UI RENDERING (MOBILE-FIRST + DESKTOP, CHECKLIST & BULAN/TAHUN)
     // =========================================================================
     function syncUIControls() {
+      const summaryBox = document.getElementById('importSummary');
+      summaryBox.textContent = state.importSummary;
+      summaryBox.classList.toggle('hidden', !state.importSummary);
       const hasData = state.stores.length > 0;
       document.getElementById('importButton').textContent = hasData ? 'Ganti file' : 'Pilih file';
       document.getElementById('navTabResults').disabled = !hasData;
@@ -1565,7 +1454,7 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
       const sorted = Array.from(salesSet).sort();
       const prev = state.salesFilter;
       sel.innerHTML = `<option value="ALL">👤 Semua Nama Sales (${sorted.length})</option>` +
-        sorted.map(nm => `<option value="${escapeAttr(nm)}">${escapeHtml(nm)}</option>`).join('');
+        sorted.map(nm => `<option value="${escapeHtml(nm)}">${escapeHtml(nm)}</option>`).join('');
       if (sorted.includes(prev)) sel.value = prev;
       else state.salesFilter = 'ALL';
     }
@@ -1613,7 +1502,9 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
       const tier = participating ? state.defaultTier : 'NON';
       input.value = input.value.split(/\r?\n/).map(line => {
         const name = line.replace(/[,;\t]\s*(?:R-?[12]|NON)\s*$/i, '').trim();
-        return name ? name + ', ' + tier : '';
+        if (participating && /[,;\t]\s*R-?[12]\s*$/i.test(line)) return line;
+        const prior = getStoreTier(name.toUpperCase());
+        return name ? name + ', ' + (participating && prior !== 'NON' ? prior : tier) : '';
       }).join('\n');
     }
 
@@ -1677,7 +1568,7 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
       }
 
       const slice = filtered.slice(0, listRenderLimit);
-      let html = slice.map(st => {
+      let html = slice.map((st, index) => {
         const ev = getEvaluatedStore(st);
         const isSelected = state.selectedStore === st.name;
         const isChecked = ev.tier !== 'NON';
@@ -1689,9 +1580,9 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
         else badge = `<span class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold bg-orange-100 dark:bg-orange-950 text-orange-800 dark:text-orange-300 shrink-0">❌ Kurang Merek</span>`;
 
         return `
-          <div onclick="selectStore('${escapeAttr(st.name)}', true)" class="cursor-pointer w-full text-left p-3.5 sm:p-4 transition-colors flex items-start gap-3 ${isSelected ? 'bg-red-50/90 dark:bg-red-950/30 border-l-4 border-l-red-600' : 'hover:bg-stone-50 dark:hover:bg-slate-800/60'} ${!isChecked ? 'opacity-65' : ''}">
+          <div data-store-row="${index}" class="cursor-pointer w-full text-left p-3.5 sm:p-4 transition-colors flex items-start gap-3 ${isSelected ? 'bg-red-50/90 dark:bg-red-950/30 border-l-4 border-l-red-600' : 'hover:bg-stone-50 dark:hover:bg-slate-800/60'} ${!isChecked ? 'opacity-65' : ''}">
             <input type="checkbox" ${isChecked ? 'checked' : ''}
-                   onclick="toggleStoreParticipation(event, '${escapeAttr(st.name)}')"
+                   aria-label="Peserta program"
                    title="Centang jika kios ini ikut program NSEP 2026"
                    class="mt-1 w-5 h-5 rounded-md accent-red-600 cursor-pointer shrink-0" />
             <div class="flex-1 min-w-0 flex flex-col gap-1">
@@ -1712,6 +1603,11 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
         html += `<div class="p-3 text-center"><button onclick="listRenderLimit += 100; renderStoreList();" class="px-4 py-2 rounded-xl bg-stone-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-300">Tampilkan Lebih Banyak (${filtered.length - listRenderLimit} lagi)</button></div>`;
       }
       container.innerHTML = html;
+      for (const row of container.querySelectorAll('[data-store-row]')) {
+        const store = slice[Number(row.dataset.storeRow)];
+        row.addEventListener('click', () => selectStore(store.name, true));
+        row.querySelector('input').addEventListener('click', event => toggleStoreParticipation(event, store.name));
+      }
     }
 
     function selectStore(storeName, autoScrollMobile = false) {
@@ -1743,7 +1639,7 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
       saveStateToStorage();
       updateDashboardKPIs();
       renderStoreList();
-      renderStoreDetail(storeName);
+      if (state.selectedStore) renderStoreDetail(state.selectedStore);
     }
 
     function renderStoreDetail(storeName) {
@@ -1800,7 +1696,7 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
               <div class="mt-3 flex flex-wrap items-center gap-1.5">
                 <span class="text-xs font-extrabold text-slate-500 dark:text-slate-400 mr-1">Status:</span>
                 ${['R1', 'R2', 'NON'].map(t => `
-                  <button onclick="setStoreTier('${escapeAttr(store.name)}', '${t}')" class="btn-motion px-3 py-1 rounded-xl text-xs font-extrabold border ${ev.tier === t ? 'bg-red-600 text-white border-red-600' : 'bg-stone-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-stone-300 dark:border-slate-700'}">
+                  <button onclick="setStoreTier(state.selectedStore, '${t}')" class="btn-motion px-3 py-1 rounded-xl text-xs font-extrabold border ${ev.tier === t ? 'bg-red-600 text-white border-red-600' : 'bg-stone-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-stone-300 dark:border-slate-700'}">
                     ${t === 'R1' ? 'Peserta R-1' : (t === 'R2' ? 'Peserta R-2' : 'Non-Program')}
                   </button>
                 `).join('')}
@@ -1808,23 +1704,15 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
             </div>
 
             <!-- Action Buttons -->
-            <div class="grid grid-cols-3 sm:flex sm:flex-wrap gap-2 shrink-0">
-              <button onclick="copyWhatsAppReport('${escapeAttr(store.name)}')" class="btn-motion inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 sm:py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-sm">
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 shrink-0">
+              <button onclick="copyWhatsAppReport(state.selectedStore)" class="btn-motion inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 sm:py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-sm">
                 <span>📲 Copy WA</span>
               </button>
-              <button onclick="exportSingleStoreExcel('${escapeAttr(store.name)}')" class="btn-motion inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 sm:py-3 rounded-2xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs sm:text-sm font-extrabold shadow-sm">
+              <button onclick="exportSingleStoreExcel(state.selectedStore)" class="btn-motion inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 sm:py-3 rounded-2xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs sm:text-sm font-extrabold shadow-sm">
                 <span>📥 Excel</span>
               </button>
-              <button onclick="analyzeStoreWithAI('${escapeAttr(store.name)}')" class="btn-motion inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 sm:py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow-sm">
-                <span>✨ AI</span>
-              </button>
-            </div>
-          </div>
 
-          <!-- AI Advice Box -->
-          <div id="aiStoreAdviceBox" class="hidden bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 rounded-2xl p-4">
-            <div class="text-xs font-black uppercase tracking-wider text-indigo-800 dark:text-indigo-300 mb-1.5">✨ Rekomendasi Penawaran AI</div>
-            <div id="aiStoreAdviceContent" class="text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed"></div>
+            </div>
           </div>
 
           <!-- Portfolio Checklist Summary -->
@@ -1899,7 +1787,7 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
                   <div class="flex items-start justify-between gap-2">
                     <div>
                       <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">${r.portfolio}</span>
-                      <button onclick="openProductHistoryModal('${escapeAttr(store.name)}', '${r.id}')" class="font-black text-sm text-left text-red-600 dark:text-red-400 hover:underline flex items-center gap-1">
+                      <button onclick="openProductHistoryModal(state.selectedStore, '${r.id}')" class="font-black text-sm text-left text-red-600 dark:text-red-400 hover:underline flex items-center gap-1">
                         <span>${escapeHtml(r.name)}</span>
                         <span class="text-[10px]">🔍</span>
                       </button>
@@ -1950,7 +1838,7 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
                     <tr class="hover:bg-stone-50 dark:hover:bg-slate-800/45 transition-colors">
                       <td class="py-3 px-3.5 text-xs font-bold text-slate-500 dark:text-slate-400">${r.portfolio}</td>
                       <td class="py-3 px-3.5">
-                        <button onclick="openProductHistoryModal('${escapeAttr(store.name)}', '${r.id}')" class="font-extrabold text-slate-900 dark:text-white hover:text-red-600 dark:hover:text-red-400 text-left flex items-center gap-1.5 group">
+                        <button onclick="openProductHistoryModal(state.selectedStore, '${r.id}')" class="font-extrabold text-slate-900 dark:text-white hover:text-red-600 dark:hover:text-red-400 text-left flex items-center gap-1.5 group">
                           <span class="group-hover:underline">${escapeHtml(r.name)}</span>
                           <span class="text-[10px] text-red-600 dark:text-red-400 opacity-70 group-hover:opacity-100">🔍 Rinci</span>
                         </button>
@@ -2237,14 +2125,10 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
       const lines = raw.split(/\r?\n/);
       let count = 0;
       for (const ln of lines) {
-        const parts = ln.split(/[\t,;]+/).map(p => p.trim()).filter(Boolean);
-        if (parts.length >= 2) {
-          const name = parts[0].toUpperCase();
-          const tag = parts[parts.length - 1].toUpperCase().replace('-', '');
-          if (tag === 'R1' || tag === 'R2' || tag === 'NON') {
-            state.storeTiers[name] = tag;
-            count++;
-          }
+        const match = ln.match(/^(.+)[\t,;]\s*(R-?[12]|NON)\s*$/i);
+        if (match) {
+          state.storeTiers[match[1].trim().toUpperCase()] = match[2].toUpperCase().replace('-', '');
+          count++;
         }
       }
       evalCache.clear();
@@ -2261,16 +2145,33 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
           storeTiers: state.storeTiers,
           startMonth: state.startMonth,
           endMonth: state.endMonth,
-          showIncentive: state.showIncentive,
+          importSummary: state.importSummary,
           rawTransactions: state.rawTransactions,
           loadedFiles: state.loadedFiles,
           lastUpdated: state.lastUpdated,
           routingStats: state.routingStats
         };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        const remember = document.getElementById('rememberReport').checked;
+        const target = remember ? localStorage : sessionStorage;
+        target.setItem(STORAGE_KEY, JSON.stringify(payload));
+        (remember ? sessionStorage : localStorage).removeItem(STORAGE_KEY);
+        return true;
       } catch (err) {
-        console.warn('Storage quota warning:', err);
+        document.getElementById('storageNotice').textContent = 'Penyimpanan gagal. Laporan hanya tersedia selama halaman ini terbuka.';
+        return false;
       }
+    }
+
+    function changeRetention(control) {
+      if (!control.checked) localStorage.removeItem(STORAGE_KEY);
+      if (!saveStateToStorage()) return;
+      updateRetentionNotice();
+    }
+
+    function updateRetentionNotice() {
+      document.getElementById('storageNotice').textContent = document.getElementById('rememberReport').checked
+        ? 'Laporan tersimpan di perangkat ini. Ubah melalui Pengaturan.'
+        : 'Laporan hanya disimpan untuk sesi tab ini.';
     }
 
     function loadStateFromStorage() {
@@ -2278,7 +2179,10 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
         const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'system';
         applyThemeMode(savedTheme);
 
-        const raw = localStorage.getItem(STORAGE_KEY);
+        localStorage.removeItem(AI_KEY_STORAGE);
+        const persistent = localStorage.getItem(STORAGE_KEY);
+        document.getElementById('rememberReport').checked = persistent !== null;
+        const raw = persistent || sessionStorage.getItem(STORAGE_KEY);
         if (!raw) {
           updateIncentiveToggleUI();
           return;
@@ -2288,7 +2192,8 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
         state.storeTiers = parsed.storeTiers || {};
         state.startMonth = parsed.startMonth || 7;
         state.endMonth = parsed.endMonth || 12;
-        state.showIncentive = Boolean(parsed.showIncentive);
+        state.showIncentive = false;
+        state.importSummary = String(parsed.importSummary || '');
         state.rawTransactions = parsed.rawTransactions || [];
         state.loadedFiles = parsed.loadedFiles || [];
         state.lastUpdated = parsed.lastUpdated || '';
@@ -2308,7 +2213,13 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
     }
 
     function clearSavedData() {
+      if (importing) return;
       localStorage.removeItem(STORAGE_KEY);
+      sessionStorage.removeItem(STORAGE_KEY);
+      state.storeTiers = {};
+      state.importSummary = '';
+      state.showIncentive = false;
+      updateIncentiveToggleUI();
       state.rawTransactions = [];
       state.stores = [];
       state.loadedFiles = [];
@@ -2332,9 +2243,6 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    function escapeAttr(str) {
-      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-    }
 
     function showToast(msg, bgClass = 'bg-emerald-400') {
       const el = document.getElementById('toastNotification');
@@ -2369,8 +2277,10 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
 
     window.onload = function () {
       loadStateFromStorage();
+      updateRetentionNotice();
       syncUIControls();
     };
   </script>
 </body>
 </html>
+
