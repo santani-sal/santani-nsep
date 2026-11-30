@@ -68,9 +68,34 @@
     }
 
     #scrollProgressBar { transition: width 0.12s ease-out; }
+      .workspace { width:min(100%, 82rem); margin:0 auto; padding:0 clamp(1rem, 4vw, 3rem) 3rem; flex:1; }
+    .workspace-bar { display:flex; align-items:center; justify-content:space-between; gap:.5rem; border-bottom:1px solid #94a3b860; margin:0 0 1.5rem; }
+    .workspace-nav { display:flex; gap:clamp(.75rem,3vw,2rem); }
+    .workspace-nav button { padding:1rem 0; border-bottom:3px solid transparent; font-weight:650; }
+    .workspace-nav [aria-current=page] { border-color:#dc2626; }
+    .workspace-nav :disabled { opacity:.55; }
+    #sidebarStoreBadge { font-size:.8rem; }
+    .workspace-settings { position:relative; font-size:.9rem; }
+    .workspace-settings summary { cursor:pointer; padding:.65rem .25rem; }
+    .settings-panel { position:absolute; z-index:20; right:0; top:100%; width:13rem; padding:.5rem; border-radius:.8rem; background:white; box-shadow:0 8px 30px #0f172a26; }
+    .dark .settings-panel { background:#1e293b; }
+    .settings-panel button { display:block; width:100%; padding:.75rem; text-align:left; }
+    .import-card { border-radius:1.4rem; padding:clamp(1.4rem,4vw,3rem); }
+    .import-title { font-size:clamp(1.5rem,3vw,2.5rem); font-weight:750; letter-spacing:-.045em; line-height:1.15; }
+    .import-row,.import-actions { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+    .import-actions { flex-wrap:wrap; }
+    .primary-action,.secondary-action,.tier-choice { border-radius:.65rem; padding:.65rem 1rem; font-weight:650; font-size:.9rem; }
+    .primary-action { background:#ca2027; color:white; }
+    .secondary-action { border:1px solid #94a3b880; }
+    .tier-choice { flex:1; white-space:nowrap; padding:.65rem .25rem; }
+    .tier-choice[aria-pressed=true] { background:white; color:#172033; box-shadow:0 1px 4px #0f172a22; }
+    .tier-choice[aria-pressed=true]::before { content:'✓ '; }
+    #loadedFileInfo { overflow-wrap:anywhere; }
+    #tierModal > div { max-height:92dvh; overflow:auto; }
+    @media(max-width:650px){ .import-row { align-items:flex-start; flex-direction:column; } .workspace-nav button { font-size:.9rem; } }
   </style>
 </head>
-<body class="bg-stone-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col pb-20 lg:pb-0 selection:bg-red-600 selection:text-white transition-colors duration-300">
+<body class="bg-stone-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col  selection:bg-red-600 selection:text-white transition-colors duration-300">
 
   <!-- Top Navigation Header -->
   <header class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-sm sticky top-0 z-30 border-b-2 border-red-600 transition-colors duration-300">
@@ -140,50 +165,21 @@
   </header>
 
   <!-- Main Workspace Layout -->
-  <div class="flex-1 max-w-[1440px] w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-6 flex flex-col lg:flex-row gap-5 items-start">
-
-    <!-- Desktop Sidebar -->
-    <aside class="hidden lg:block w-64 shrink-0 sticky top-24 space-y-4">
-      <nav class="bg-white dark:bg-slate-900 rounded-3xl p-3 border border-stone-200 dark:border-slate-800 shadow-2xs space-y-1.5">
-        <div class="px-3 pt-1.5 pb-1 text-[11px] font-black uppercase tracking-wider text-slate-400">Menu Utama</div>
-
-        <button id="navTabResults" onclick="switchWorkspaceTab('RESULTS')" class="btn-motion w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-left text-sm font-extrabold transition-all bg-red-600 text-white shadow-sm">
-          <span class="flex items-center gap-2.5">
-            <span class="text-base">📊</span>
-            <span>Hasil & Cek Kios</span>
-          </span>
-          <span id="sidebarStoreBadge" class="px-2 py-0.5 rounded-full text-xs font-black bg-white/20 text-white">0</span>
-        </button>
-
-        <button id="navTabInput" onclick="switchWorkspaceTab('INPUT')" class="btn-motion w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-left text-sm font-extrabold transition-all text-slate-700 dark:text-slate-200 hover:bg-stone-100 dark:hover:bg-slate-800">
-          <span class="flex items-center gap-2.5">
-            <span class="text-base">📥</span>
-            <span>Input & Atur Data</span>
-          </span>
-        </button>
+  <div class="workspace">
+    <div class="workspace-bar">
+      <nav aria-label="Halaman program" class="workspace-nav">
+        <button id="navTabInput" aria-current="page" aria-controls="inputWorkspaceSection" onclick="switchWorkspaceTab('INPUT')">Input Data</button>
+        <button id="navTabResults" aria-controls="dashboardSection" onclick="switchWorkspaceTab('RESULTS')" disabled>Hasil Kios <span id="sidebarStoreBadge">0</span></button>
       </nav>
-
-      <!-- Status Card -->
-      <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-stone-200 dark:border-slate-800 shadow-2xs space-y-3">
-        <div class="text-xs font-black uppercase tracking-wider text-slate-400">Status Data Aktif</div>
-        <div class="flex items-start gap-2.5">
-          <span id="sidebarStatusDot" class="mt-1 inline-flex h-2.5 w-2.5 rounded-full bg-slate-300 shrink-0"></span>
-          <div id="sidebarFileSummary" class="text-xs font-semibold text-slate-600 dark:text-slate-300 leading-relaxed">
-            Belum ada file di-upload. Silakan masukkan file Excel/CSV.
-          </div>
+      <details class="workspace-settings">
+        <summary>Pengaturan</summary>
+        <div class="settings-panel">
+          <button onclick="this.closest('details').open=false; openAiKeyModal()">Asisten AI</button>
+          <button onclick="this.closest('details').open=false; if (confirm('Hapus data penjualan tersimpan di perangkat ini?')) clearSavedData()">Hapus data tersimpan</button>
         </div>
-
-        <div class="pt-2 border-t border-stone-200 dark:border-slate-800 space-y-2">
-          <button id="btnExportExcel" onclick="exportToExcel()" class="btn-motion hidden w-full items-center justify-center gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-extrabold shadow-xs">
-            <span>📑 Download Rekap Semua</span>
-          </button>
-
-          <button onclick="openAiKeyModal()" class="btn-motion w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:hover:bg-indigo-900/80 border border-indigo-200 dark:border-indigo-700 text-indigo-800 dark:text-indigo-200 text-xs font-extrabold">
-            <span>✨ Pengaturan Asisten AI</span>
-          </button>
-        </div>
-      </div>
-    </aside>
+      </details>
+    </div>
+    <button id="btnExportExcel" class="hidden secondary-action mb-3" onclick="exportToExcel()">Unduh rekap Excel</button>
 
     <!-- Main Content Area -->
     <main class="flex-1 w-full min-w-0">
@@ -192,36 +188,25 @@
            VIEW 1: PUSAT INPUT & PENGATURAN DATA
            =================================================================== -->
       <section id="inputWorkspaceSection" class="space-y-5 animate-panel-enter">
-        <div id="dropArea" class="bg-white dark:bg-slate-900 border-2 border-dashed border-stone-300 dark:border-slate-700 hover:border-red-500 rounded-3xl p-6 sm:p-12 text-center shadow-2xs transition-all">
-          <div class="w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-3xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center mb-4 shadow-inner animate-float-slow">
-            <svg class="w-9 h-9 sm:w-10 sm:h-10" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-            </svg>
-          </div>
-          <h2 class="text-xl sm:text-3xl font-black text-slate-900 dark:text-white mb-2">
-            Pusat Input Data Penjualan
-          </h2>
-          <p class="text-xs sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto mb-6 leading-relaxed">
-            Masukkan file laporan penjualan dari Accurate (<b>.xls</b>, <b>.xlsx</b>, atau <b>.csv</b>). Setelah selesai, otomatis berpindah ke layar <b>Hasil & Cek Kios</b>.
-          </p>
-
-          <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <label for="fileInput" class="w-full sm:w-auto btn-motion cursor-pointer inline-flex items-center justify-center gap-2 px-6 py-3.5 sm:py-4 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-sm sm:text-base shadow-lg">
-              <span>📂 Upload File Baru (Ganti Data)</span>
-            </label>
-            <input id="fileInput" type="file" multiple accept=".xls,.xlsx,.csv" class="hidden" onchange="handleFileUpload(event, false)" />
-
-            <label id="btnMergeInputCard" for="mergeFileInput" class="w-full sm:w-auto btn-motion hidden cursor-pointer inline-flex items-center justify-center gap-2 px-6 py-3.5 sm:py-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm sm:text-base shadow-md">
-              <span>➕ Gabung File Sales Lain</span>
-            </label>
-            <input id="mergeFileInput" type="file" multiple accept=".xls,.xlsx,.csv" class="hidden" onchange="handleFileUpload(event, true)" />
+        <div id="dropArea" class="import-card bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700">
+          <div class="import-row">
+            <div>
+              <h2 class="import-title">Impor penjualan dari Accurate</h2>
+              <p class="mt-2 text-slate-600 dark:text-slate-300">Pilih laporan penjualan dalam format XLS, XLSX, atau CSV.</p>
+            </div>
+            <div class="import-actions">
+              <button class="primary-action" id="importButton" onclick="document.getElementById('fileInput').click()">Pilih file</button>
+              <input id="fileInput" type="file" multiple accept=".xls,.xlsx,.csv" hidden onchange="handleFileUpload(event, false)">
+              <button id="btnMergeInputCard" class="secondary-action hidden" onclick="document.getElementById('mergeFileInput').click()">Gabung file sales</button>
+              <input id="mergeFileInput" type="file" multiple accept=".xls,.xlsx,.csv" hidden onchange="handleFileUpload(event, true)">
+            </div>
           </div>
 
           <div id="loadedFileBannerInput" class="hidden mt-6 max-w-2xl mx-auto bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-4 text-left">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="text-xs sm:text-sm font-extrabold text-emerald-900 dark:text-emerald-200" id="loadedFileInfo"></div>
               <button onclick="switchWorkspaceTab('RESULTS')" class="btn-motion px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
-                Lihat Hasil Evaluasi ➡️
+                Lihat hasil kios
               </button>
             </div>
             <div id="routingAuditSummary" class="hidden mt-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300"></div>
@@ -233,38 +218,30 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
           <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200 dark:border-slate-800 shadow-2xs space-y-3">
-            <h3 class="text-base font-black text-slate-900 dark:text-white">1. Skema Default Kios</h3>
+            <h3 class="text-base font-black text-slate-900 dark:text-white">Skema awal kios</h3>
             <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Acuan utama perhitungan untuk kios peserta program (bisa diubah per kios di menu Hasil).
+              Skema ini berlaku untuk kios tanpa pengaturan khusus. Skema tiap kios bisa diubah di Hasil Kios.
             </p>
             <div class="flex flex-wrap gap-2 bg-stone-100 dark:bg-slate-800 p-1.5 rounded-2xl border border-stone-300 dark:border-slate-700">
               <button id="btnTierR1" onclick="setDefaultTier('R1')" class="flex-1 btn-motion px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-red-600 text-white shadow-sm">
-                Skema R-1 (12 Merek)
+                R-1 · 12 merek
               </button>
               <button id="btnTierR2" onclick="setDefaultTier('R2')" class="flex-1 btn-motion px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all text-slate-700 dark:text-slate-300">
-                Skema R-2 (8 Merek)
+                R-2 · 8 merek
               </button>
             </div>
           </div>
 
           <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200 dark:border-slate-800 shadow-2xs space-y-3">
-            <h3 class="text-base font-black text-slate-900 dark:text-white">2. Ceklist Peserta & Reset Data</h3>
+            <h3 class="text-base font-black text-slate-900 dark:text-white">Peserta program</h3>
             <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Atur kios yang ikut program atau bersihkan data tersimpan di perangkat ini.
+              Kelola daftar kios yang mengikuti program dan skema masing-masing.
             </p>
             <div class="flex flex-wrap gap-2 pt-1">
               <button onclick="openTierModal()" class="btn-motion inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-stone-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-extrabold">
-                <span>🏷️ Atur Daftar R-1/R-2</span>
+                <span>Atur peserta</span>
               </button>
-              <button onclick="bulkToggleProgramParticipation(true)" class="btn-motion inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">
-                <span>☑️ Centang Semua</span>
-              </button>
-              <button onclick="bulkToggleProgramParticipation(false)" class="btn-motion inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-extrabold">
-                <span>⬜ Kosongkan Ceklist</span>
-              </button>
-              <button onclick="clearSavedData()" class="btn-motion inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-extrabold">
-                <span>🗑️ Hapus Data</span>
-              </button>
+
             </div>
           </div>
         </div>
@@ -390,25 +367,7 @@
     </main>
   </div>
 
-  <!-- Mobile Bottom Navigation Bar -->
-  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-stone-200 dark:border-slate-800 px-3 py-2 flex items-center justify-around shadow-lg">
-    <button id="mobNavResults" onclick="switchWorkspaceTab('RESULTS')" class="btn-motion flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-red-600 font-extrabold text-[11px]">
-      <span class="text-base">📊</span>
-      <span>Hasil Kios</span>
-    </button>
-    <button id="mobNavInput" onclick="switchWorkspaceTab('INPUT')" class="btn-motion flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-600 dark:text-slate-300 font-extrabold text-[11px]">
-      <span class="text-base">📥</span>
-      <span>Input Data</span>
-    </button>
-    <button id="mobNavExcel" onclick="exportToExcel()" class="btn-motion flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-600 dark:text-slate-300 font-extrabold text-[11px]">
-      <span class="text-base">📑</span>
-      <span>Rekap Excel</span>
-    </button>
-    <button onclick="openAiKeyModal()" class="btn-motion flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-indigo-600 dark:text-indigo-400 font-extrabold text-[11px]">
-      <span class="text-base">✨</span>
-      <span>AI Key</span>
-    </button>
-  </nav>
+
 
   <!-- Footer -->
   <footer class="hidden lg:block bg-white dark:bg-slate-900 border-t border-stone-200 dark:border-slate-800 py-4 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
@@ -419,12 +378,16 @@
   <div id="tierModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl border border-stone-200 dark:border-slate-700 animate-panel-enter">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="text-base sm:text-lg font-black text-slate-900 dark:text-white">Atur Daftar Toko R-1 / R-2 / NON</h3>
+        <h3 class="text-base sm:text-lg font-black text-slate-900 dark:text-white">Atur peserta</h3>
         <button onclick="closeTierModal()" class="w-8 h-8 rounded-full bg-stone-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-lg flex items-center justify-center">&times;</button>
       </div>
       <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-3 leading-relaxed">
         Tempel daftar dari Excel dengan format: <code class="bg-stone-100 dark:bg-slate-800 px-2 py-0.5 rounded font-bold text-slate-900 dark:text-white">NAMA TOKO, R1 atau R2 atau NON</code>
       </p>
+      <div class="flex flex-wrap gap-2 mb-3">
+        <button class="secondary-action" onclick="setParticipantDraft(true)">Centang semua</button>
+        <button class="secondary-action" onclick="setParticipantDraft(false)">Kosongkan pilihan</button>
+      </div>
       <textarea id="tierBulkInput" rows="9" class="w-full p-3.5 rounded-2xl border-2 border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs sm:text-sm font-mono focus:outline-none focus:border-red-500"></textarea>
       <div class="mt-4 flex justify-end gap-2">
         <button onclick="closeTierModal()" class="btn-motion px-4 py-2.5 rounded-xl bg-stone-100 dark:bg-slate-800 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">Batal</button>
@@ -586,29 +549,12 @@
     }
 
     function switchWorkspaceTab(tab) {
-      state.activeTab = tab;
-      const inputSec = document.getElementById('inputWorkspaceSection');
-      const dashSec = document.getElementById('dashboardSection');
-      const navRes = document.getElementById('navTabResults');
-      const navInp = document.getElementById('navTabInput');
-      const mobRes = document.getElementById('mobNavResults');
-      const mobInp = document.getElementById('mobNavInput');
-
-      if (tab === 'RESULTS') {
-        inputSec.classList.add('hidden');
-        dashSec.classList.remove('hidden');
-        if (navRes) navRes.className = 'btn-motion w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-left text-sm font-extrabold transition-all bg-red-600 text-white shadow-sm';
-        if (navInp) navInp.className = 'btn-motion w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-left text-sm font-extrabold transition-all text-slate-700 dark:text-slate-200 hover:bg-stone-100 dark:hover:bg-slate-800';
-        if (mobRes) mobRes.className = 'btn-motion flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 font-extrabold text-[11px]';
-        if (mobInp) mobInp.className = 'btn-motion flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-600 dark:text-slate-300 font-extrabold text-[11px]';
-      } else {
-        dashSec.classList.add('hidden');
-        inputSec.classList.remove('hidden');
-        if (navInp) navInp.className = 'btn-motion w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-left text-sm font-extrabold transition-all bg-red-600 text-white shadow-sm';
-        if (navRes) navRes.className = 'btn-motion w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-left text-sm font-extrabold transition-all text-slate-700 dark:text-slate-200 hover:bg-stone-100 dark:hover:bg-slate-800';
-        if (mobInp) mobInp.className = 'btn-motion flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 font-extrabold text-[11px]';
-        if (mobRes) mobRes.className = 'btn-motion flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-600 dark:text-slate-300 font-extrabold text-[11px]';
-      }
+      const results = tab === 'RESULTS' && state.stores.length > 0;
+      state.activeTab = results ? 'RESULTS' : 'INPUT';
+      document.getElementById('inputWorkspaceSection').classList.toggle('hidden', results);
+      document.getElementById('dashboardSection').classList.toggle('hidden', !results);
+      document.getElementById('navTabInput').setAttribute('aria-current', results ? 'false' : 'page');
+      document.getElementById('navTabResults').setAttribute('aria-current', results ? 'page' : 'false');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -1564,6 +1510,8 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
     // =========================================================================
     function syncUIControls() {
       const hasData = state.stores.length > 0;
+      document.getElementById('importButton').textContent = hasData ? 'Ganti file' : 'Pilih file';
+      document.getElementById('navTabResults').disabled = !hasData;
       const badge = document.getElementById('sidebarStoreBadge');
       if (badge) badge.textContent = state.stores.length;
       document.getElementById('periodSelectorBox').classList.toggle('hidden', !hasData);
@@ -1575,14 +1523,10 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
       }
       document.getElementById('btnMergeInputCard').classList.toggle('hidden', !hasData);
 
-      const dot = document.getElementById('sidebarStatusDot');
-      const summary = document.getElementById('sidebarFileSummary');
       const banner = document.getElementById('loadedFileBannerInput');
 
       if (hasData) {
-        if (dot) dot.className = 'mt-1 inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500 shrink-0';
         const infoText = `File: ${state.loadedFiles.join(', ')} • Update: ${state.lastUpdated} • Total: ${state.stores.length} Kios`;
-        if (summary) summary.textContent = infoText;
         document.getElementById('loadedFileInfo').textContent = infoText;
         banner.classList.remove('hidden');
 
@@ -1604,19 +1548,13 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
         renderStoreList();
         if (state.selectedStore) renderStoreDetail(state.selectedStore);
       } else {
-        if (dot) dot.className = 'mt-1 inline-flex h-2.5 w-2.5 rounded-full bg-slate-300 shrink-0';
-        if (summary) summary.textContent = 'Belum ada file di-upload. Silakan masukkan file Excel/CSV.';
         banner.classList.add('hidden');
       }
 
-      const btnR1 = document.getElementById('btnTierR1');
-      const btnR2 = document.getElementById('btnTierR2');
-      if (state.defaultTier === 'R1') {
-        btnR1.className = 'flex-1 btn-motion px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-red-600 text-white shadow-sm';
-        btnR2.className = 'flex-1 btn-motion px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all text-slate-700 dark:text-slate-300';
-      } else {
-        btnR2.className = 'flex-1 btn-motion px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-red-600 text-white shadow-sm';
-        btnR1.className = 'flex-1 btn-motion px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all text-slate-700 dark:text-slate-300';
+      for (const tier of ['R1', 'R2']) {
+        const button = document.getElementById('btnTier' + tier);
+        button.className = 'tier-choice';
+        button.setAttribute('aria-pressed', String(state.defaultTier === tier));
       }
     }
 
@@ -1670,18 +1608,13 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
       showToast(next === 'NON' ? `${storeName} ditandai Non-Program.` : `${storeName} dicentang sebagai Peserta ${next}.`, next === 'NON' ? 'bg-slate-300' : 'bg-emerald-400');
     }
 
-    function bulkToggleProgramParticipation(isParticipate) {
-      if (state.stores.length === 0) {
-        showToast('Upload data toko terlebih dahulu.', 'bg-amber-400');
-        return;
-      }
-      for (const st of state.stores) {
-        state.storeTiers[st.name] = isParticipate ? state.defaultTier : 'NON';
-      }
-      evalCache.clear();
-      saveStateToStorage();
-      syncUIControls();
-      showToast(isParticipate ? `Semua ${state.stores.length} toko dicentang ikut ${state.defaultTier}.` : 'Semua ceklist dikosongkan (Non-Program). Silakan centang kios peserta.', 'bg-emerald-400');
+    function setParticipantDraft(participating) {
+      const input = document.getElementById('tierBulkInput');
+      const tier = participating ? state.defaultTier : 'NON';
+      input.value = input.value.split(/\r?\n/).map(line => {
+        const name = line.replace(/[,;\t]\s*(?:R-?[12]|NON)\s*$/i, '').trim();
+        return name ? name + ', ' + tier : '';
+      }).join('\n');
     }
 
     function getFilteredStores() {
@@ -2436,6 +2369,7 @@ Histori Produk: ${purchasedSummary || 'Belum ada pembelian NSEP di periode ini'}
 
     window.onload = function () {
       loadStateFromStorage();
+      syncUIControls();
     };
   </script>
 </body>
