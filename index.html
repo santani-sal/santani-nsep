@@ -98,6 +98,20 @@
     .chat-bar,#chatForm { display:flex; align-items:center; justify-content:space-between; gap:.6rem; } #chatLog { overflow:auto; max-height:46dvh; margin:.75rem 0; }
     #chatLog p { padding:.7rem; margin:.4rem 0; border-inline-start:3px solid #94a3b8; white-space:pre-wrap; overflow-wrap:anywhere; } #chatLog p[data-role=user] { border-color:#d32630; } #chatStatus { font-size:.9rem; margin:.7rem 0; } #chatQuestion { flex:1; min-width:0; background:transparent; border:1px solid #94a3b8; border-radius:.6rem; padding:.6rem; }
     @media(max-width:460px){.workspace-nav {gap:.5rem}.workspace-nav button,.workspace-settings summary{font-size:.81rem}}
+      #horseChatLauncher { position:fixed; z-index:35; right:max(1rem,env(safe-area-inset-right)); bottom:max(.8rem,env(safe-area-inset-bottom)); display:flex; align-items:center; background:transparent; border:0; cursor:pointer; border-radius:2rem; }
+    .pony { width:4.8rem; height:4.8rem; filter:drop-shadow(0 2px 2px #49271933); }
+    .pony-label { padding:.42rem .8rem; margin-right:-.55rem; border-radius:1rem 1rem .22rem 1rem; background:#a91d28; color:white; font-size:.85rem; font-weight:700; box-shadow:0 2px 9px #351b232a; }
+    .pony-body { transform-origin:43px 84px; animation:pony-nod 3.8s ease-in-out infinite; }
+    .pony-eye { transform-origin:58px 42px; animation:pony-blink 5.1s infinite; }
+    @keyframes pony-nod { 0%,46%,100% {transform:rotate(0)} 18% {transform:translateY(-3px) rotate(-4deg)} 32% {transform:rotate(2deg)} }
+    @keyframes pony-blink { 0%,91%,95%,100% {transform:scaleY(1)} 93% {transform:scaleY(.12)} }
+    #horseChatLauncher:focus-visible { outline:3px solid #3577cb; outline-offset:3px; }
+    #aiChat[open] { position:fixed; inset:auto max(1rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) auto; margin:0; max-width:calc(100vw - 2rem); overflow-y:auto; animation:pony-chat-in .18s ease-out; }
+    @keyframes pony-chat-in { from {opacity:0; transform:translateY(9px)} to {opacity:1; transform:translateY(0)} }
+    .workspace { padding-bottom:6rem; }
+    #toastNotification { bottom:6rem; }
+    @media(max-width:600px){ .pony {width:3.8rem;height:3.8rem} #aiChat[open]{inset:auto .5rem max(.5rem,env(safe-area-inset-bottom)) .5rem; width:auto;max-width:none;max-height:85dvh} }
+    @media(prefers-reduced-motion:reduce){.pony-body,.pony-eye,#aiChat[open]{animation:none}}
   </style>
 </head>
 <body class="bg-stone-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col  selection:bg-red-600 selection:text-white transition-colors duration-300">
@@ -175,7 +189,7 @@
       <nav aria-label="Halaman program" class="workspace-nav">
         <button id="navTabInput" aria-current="page" aria-controls="inputWorkspaceSection" onclick="switchWorkspaceTab('INPUT')">Input Data</button>
         <button id="navTabResults" aria-controls="dashboardSection" onclick="switchWorkspaceTab('RESULTS')" disabled>Hasil Kios <span id="sidebarStoreBadge">0</span></button>
-        <button type="button" aria-haspopup="dialog" onclick="document.getElementById('aiChat').showModal()">Tanya AI</button>
+
       </nav>
       <details class="workspace-settings">
         <summary>Pengaturan</summary>
@@ -404,6 +418,22 @@
     </div>
   </div>
 
+  <button id="horseChatLauncher" type="button" aria-label="Buka Tanya AI" aria-haspopup="dialog" aria-controls="aiChat" onclick="document.getElementById('aiChat').showModal()">
+    <span class="pony-label">Tanya AI</span><svg class="pony" viewBox="0 0 96 96" aria-hidden="true" focusable="false" fill="none">
+      <ellipse cx="49" cy="88" rx="26" ry="3" fill="#55241c" opacity=".18"/>
+      <g class="pony-body" stroke="#512c27" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M27 83c3-12 5-22 9-31l25 4c-6 10-7 18-5 27-8 5-21 5-29 0Z" fill="#c98048"/>
+        <path d="M38 23c-12 1-18 10-17 19l6-3c-6 7-8 14-6 20l6-4-2 11c9-4 16-14 19-22Z" fill="#653a33"/>
+        <path d="M36 30c-8-5-9-17-7-22 7 2 13 9 14 17M52 26c-2-8 1-17 6-21 5 6 6 16 2 24" fill="#d79760"/>
+        <path d="m32 15 4 8m21-10-1 8" stroke="#b45d52" stroke-width="3"/>
+        <path d="M33 36c1-12 13-18 25-14 9 2 14 9 15 19l9 12c6 8 2 17-6 21-7 3-15 1-22-5L40 59c-8-6-10-15-7-23Z" fill="#df9b61"/>
+        <path d="M41 24c4-8 17-11 24-6l-6 3 6 2c-2 6-9 11-16 13l2-8-10 5Z" fill="#68382f"/>
+        <path d="M65 51c5-3 10-2 14 2 8 6 7 14 1 19-6 5-16 4-21-2-6-7-2-14 6-19Z" fill="#f5ce9f"/>
+        <g class="pony-eye"><ellipse cx="58" cy="42" rx="3.6" ry="4.6" fill="#382821" stroke="none"/><circle cx="59" cy="40.5" r="1.2" fill="white" stroke="none"/></g>
+        <path d="M54 35q3-2 6 0m13 31q-4 3-8 0"/><ellipse cx="76" cy="58" rx="2" ry="2.6" fill="#663d32" stroke="none"/>
+        <path d="m31 66 24 9-6 8-21-11Z" fill="#cf2432"/><path d="m35 75 1 10 9-6" fill="#e74347"/>
+      </g></svg>
+  </button>
   <dialog id="aiChat" aria-labelledby="chatHeading">
     <header class="chat-bar"><h2 id="chatHeading" class="font-bold">Tanya NSEP</h2><button type="button" onclick="document.getElementById('aiChat').close()" aria-label="Tutup percakapan">Tutup</button></header>
     <div id="chatLog" role="log" aria-live="polite"></div>
