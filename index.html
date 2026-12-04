@@ -2500,12 +2500,14 @@
             evidence = JSON.stringify(facts);
           }
         }
-        const messages = [{role:'system',content:'Jawab singkat sesuai bahasa pengguna. Gunakan angka persis dari laporan jika relevan.'},...history,
+        const newTask = /^(buat(?:kan)?|tulis(?:kan)?|susun(?:kan)?|jelaskan|terjemahkan)\b/i.test(question) &&
+          !/\b(tadi|itu|tersebut|sebelumnya|lagi|di atas|diatas)\b/i.test(question);
+        const messages = [{role:'system',content:'You are a helpful assistant. Follow the latest request closely, keep its subject, and respond concisely in the user’s language. For report questions use the provided facts.'},...(newTask ? [] : history),
           {role:'user',content:(evidence ? 'Data NSEP: '+evidence+'\n' : '')+question}];
         chatStatus.textContent = 'AI sedang menjawab…';
         promptLine = addChatLine('user',question);
         replyLine = addChatLine('assistant','…');
-        const answer = (await engine.createChatCompletion(messages, {nPredict:160, useCache:true, sampling:{temp:0.1},
+        const answer = (await engine.createChatCompletion(messages, {nPredict:160, useCache:true, sampling:{temp:0},
           abortSignal:signal, onNewToken:(_token,_piece,text) => {
             if (!signal.aborted) {replyLine.textContent = 'AI · ' + text; chatLog.scrollTop = chatLog.scrollHeight;}
           }})).trim();
