@@ -437,7 +437,7 @@
   <dialog id="aiChat" aria-labelledby="chatHeading">
     <header class="chat-bar"><h2 id="chatHeading" class="font-bold">Tanya NSEP</h2><button type="button" onclick="document.getElementById('aiChat').close()" aria-label="Tutup percakapan">Tutup</button></header>
     <div id="chatLog" role="log" aria-live="polite"></div>
-    <p id="chatStatus" role="status">AI berjalan di perangkat ini. Mulai chat untuk mengunduh model sekitar 491 MB pada pemakaian pertama.</p>
+    <p id="chatStatus" role="status">AI berjalan di perangkat ini. Mulai chat untuk mengunduh model sekitar 1,12 GB untuk pertanyaan bebas pada pemakaian pertama.</p>
     <form id="chatForm"><label for="chatQuestion" class="sr-only">Pertanyaan</label><textarea id="chatQuestion" rows="2" maxlength="1200" placeholder="Tulis pertanyaan lo…" required></textarea><button type="button" id="chatCancel" hidden>Batalkan</button><button id="chatSend" class="primary-action">Mulai chat</button></form>
   </dialog>
   <!-- Toast Notification -->
@@ -2385,8 +2385,8 @@
         contohItemTidakDikenali:state.unmappedItems.slice(0,8)};
     }
 
-    const modelURL = 'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf';
-    const modelSize = 491400032;
+    const modelURL = 'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf';
+    const modelSize = 1117320736;
 
     async function readModel(signal) {
       let cache;
@@ -2405,7 +2405,7 @@
           try { part = await (await cache?.match(url))?.blob(); } catch {}
           if (part?.size !== end - start + 1) {
             const response = await fetch(url, {headers:{Range:'bytes=' + start + '-' + end}, signal});
-            if (response.status !== 206) throw new Error('Bagian model gagal diunduh. Periksa koneksi lalu coba lagi.');
+            if (response.status !== 206 || response.headers.get('content-range') !== 'bytes ' + start + '-' + end + '/' + modelSize) throw new Error('Bagian model gagal diunduh. Periksa koneksi lalu coba lagi.');
             part = await response.blob();
             if (part.size !== end - start + 1) throw new Error('Unduhan model tidak lengkap.');
             try { await cache?.put(url, new Response(part)); } catch { cache = undefined; }
@@ -2429,7 +2429,7 @@
       chatStatus.textContent = 'Menyiapkan model di perangkat…';
       const instance = new Wllama({'single-thread/wllama.wasm':base + 'single-thread/wllama.wasm'});
       try {
-        await instance.loadModel([blob], {n_ctx:4096, n_batch:128, n_threads:1});
+        await instance.loadModel([blob], {n_ctx:3072, n_batch:128, n_threads:1});
         signal.throwIfAborted();
         chatEngine = instance;
         return instance;
