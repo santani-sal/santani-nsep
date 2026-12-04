@@ -454,7 +454,7 @@
       { id: 'CP_SGNK', portfolio: 'Core Portfolio', name: 'Santagrow NK 15.0.15', unit: 'Kg', r1: { s3: null, s2: [600, 1800, 400], s1: [1800.0001, Infinity, 500], growth: 400, blind: 125 }, r2: { min: 150, rate: 200 } },
       { id: 'CP_CALNIT', portfolio: 'Core Portfolio', name: 'Santani Calnit', unit: 'Kg', r1: { s3: null, s2: [250, 600, 400], s1: [600.0001, Infinity, 500], growth: 400, blind: 125 }, r2: { min: 50, rate: 200 } },
       { id: 'CP_CARATE', portfolio: 'Core Portfolio', name: 'Santani Carate (Canibor)', unit: 'Kg', r1: { s3: null, s2: [5000, 15000, 400], s1: [15000.0001, Infinity, 500], growth: 400, blind: 125 }, r2: { min: 1000, rate: 200 } },
-      { id: 'CP_MGNITRAT', portfolio: 'Core Portfolio', name: 'Magnesium Nitrat Flakes', unit: 'Kg', r1: { s3: null, s2: [250, 600, 250], s1: [600.0001, Infinity, 350], growth: 250, blind: 75 }, r2: { min: 50, rate: 100 } },
+      { id: 'CP_MGNITRAT', portfolio: 'Core Portfolio', name: 'Manise (Magnesium Nitrat Flakes)', unit: 'Kg', r1: { s3: null, s2: [250, 600, 250], s1: [600.0001, Infinity, 350], growth: 250, blind: 75 }, r2: { min: 50, rate: 100 } },
       { id: 'CP_MGSULFAT', portfolio: 'Core Portfolio', name: 'Magnesium Sulfat', unit: 'Kg', r1: { s3: null, s2: [5000, 15000, 250], s1: [15000.0001, Infinity, 350], growth: 250, blind: 75 }, r2: { min: 1250, rate: 100 } },
       { id: 'CP_MKP', portfolio: 'Core Portfolio', name: 'MKP', unit: 'Kg', r1: { s3: [500, 2200, 150], s2: [2200.0001, 8000, 200], s1: [8000.0001, Infinity, 250], growth: 200, blind: 50 }, r2: { min: 275, rate: 100 } },
       { id: 'CP_MAP', portfolio: 'Core Portfolio', name: 'MAP', unit: 'Kg', r1: { s3: [250, 1200, 150], s2: [1200.0001, 4000, 200], s1: [4000.0001, Infinity, 250], growth: 200, blind: 50 }, r2: { min: 150, rate: 100 } },
@@ -732,6 +732,18 @@
       return null;
     }
 
+    function isMagnesiumNitrate(name) {
+      const words = String(name || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ');
+      return /\bMANISE\b|\b(?:MAGNESIUM|MG) *NITRATE?\b/.test(words);
+    }
+
+    function restoreProductMapping(tx) {
+      if (tx.brandId || !isMagnesiumNitrate(tx.rawItem)) return tx;
+      const sourceStore = tx.channel === 'VIA_R1' ? tx.supplier || tx.store : tx.store;
+      const brandId = 'CP_MGNITRAT';
+      return { ...tx, brandId, transactionKey: createTransactionKey({ ...tx, store: sourceStore, brandId }) };
+    }
+
     function mapAccurateItemToNSEP(rawItem, rawSatuan, qty) {
       const rawUp = String(rawItem || '').toUpperCase().trim();
       const sat = String(rawSatuan || '').toUpperCase().trim();
@@ -781,7 +793,7 @@
       if (item.includes('15.0.15')) return { brandId: 'CP_SGNK', volKgLtr: baseQty };
       if (item.includes('SANTANICALNIT') || item.includes('CALNIT')) return { brandId: 'CP_CALNIT', volKgLtr: baseQty };
       if (item.includes('CANIBOR') || item.includes('CARATE')) return { brandId: 'CP_CARATE', volKgLtr: baseQty };
-      if (item.includes('MAGNESIUM NITRATE') || item.includes('MAGNESIUM NITRAT')) return { brandId: 'CP_MGNITRAT', volKgLtr: baseQty };
+      if (isMagnesiumNitrate(rawUp)) return { brandId: 'CP_MGNITRAT', volKgLtr: baseQty };
       if (item.includes('MAGNESIUM SULFATE') || item.includes('MAGNESIUM SULFAT') || item.includes('MANZUR')) return { brandId: 'CP_MGSULFAT', volKgLtr: baseQty };
       if (item.includes('MONO POTASSIUM PHOSPHATE') || item.includes('(MKP)') || /\bMKP\b/.test(item)) {
         const factor = sat === 'DUS' ? 20 : 1;
@@ -2194,7 +2206,7 @@
         state.endMonth = parsed.endMonth || 12;
         state.showIncentive = false;
         state.importSummary = String(parsed.importSummary || '');
-        state.rawTransactions = parsed.rawTransactions || [];
+        state.rawTransactions = (parsed.rawTransactions || []).map(restoreProductMapping);
         state.loadedFiles = parsed.loadedFiles || [];
         state.lastUpdated = parsed.lastUpdated || '';
         state.routingStats = parsed.routingStats || { accepted: state.rawTransactions.length, duplicates: 0, rejected: 0, directCount: state.rawTransactions.length, viaR1Count: 0 };
