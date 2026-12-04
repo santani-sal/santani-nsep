@@ -2439,10 +2439,41 @@
       }
     }
 
+    function lookupVolume(question) {
+      const q = question.toUpperCase();
+      if (!state.stores.length || !/\bVOLUME\b|BERAPA\s+(?:TOTAL\s+)?(?:KG|KILO|LITER)/.test(q)) return null;
+      if (/BANDING|SELISIH|GROWTH|RATA|BULAN|TARGET|PERSEN|PALING|RANK|TERBESAR|TERKECIL|INSENTIF|PREDIKSI|JANUARI|FEBRUARI|MARET|APRIL|MEI|JUNI|JULI|AGUSTUS|SEPTEMBER|OKTOBER|NOVEMBER|DESEMBER/.test(q)) return null;
+      const years = [...new Set(q.match(/\b20\d{2}\b/g) || [])];
+      if (years.length > 1 || years.some(y => y !== '2025' && y !== '2026')) return null;
+      const year = Number(years[0] || (/TAHUN LALU/.test(q) ? 2025 : 2026));
+      const tokens = q.split(/[^A-Z0-9]+/);
+      const products = NSEP_PRODUCTS.filter(p => q.includes(p.name.toUpperCase()) ||
+        (p.id === 'CP_MGNITRAT' && (tokens.includes('MANISE') || /MAGNESIUM[ -]+NITRATE?\b/.test(q))));
+      if (products.length !== 1) return null;
+      const product = products[0];
+      const matches = state.stores.filter(st => q.includes(st.name.toUpperCase()));
+      const all = /SEMUA KIOS|SELURUH KIOS/.test(q);
+      if ((!all && matches.length !== 1) || (all && matches.length)) return null;
+      const selected = all ? state.stores : matches;
+      const volume = selected.reduce((sum,st) => sum + (st['vol'+year][product.id] || 0), 0);
+      return volume.toLocaleString('id-ID',{maximumFractionDigits:4}) + ' ' + product.unit.toLowerCase() +
+        ' · ' + product.name + ' · ' + (all ? 'Semua kios' : selected[0].name) +
+        ' (' + MONTH_NAMES[state.startMonth] + '–' + MONTH_NAMES[state.endMonth] + ' ' + year + ').';
+    }
+
     chatForm.addEventListener('submit', async event => {
       event.preventDefault();
       const question = chatQuestion.value.trim();
       if (!question || chatSend.disabled) return;
+      const volumeAnswer = lookupVolume(question);
+      if (volumeAnswer !== null) {
+        addChatLine('user',question);
+        addChatLine('assistant',volumeAnswer);
+        conversation.push({role:'user',content:question},{role:'assistant',content:volumeAnswer});
+        chatQuestion.value = '';
+        chatStatus.textContent = 'Sumber: Hasil Kios, sesuai periode aktif.';
+        return;
+      }
       const version = chatVersion;
       chatRequest = new AbortController();
       const signal = chatRequest.signal;
